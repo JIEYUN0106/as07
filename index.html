@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171614">
+  <title>投票前，你看得到什麼？</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap">
+
+  <style>
+    @font-face {
+      font-family: Huninn;
+      src: local("jf open 粉圓"),
+           url("https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@master/font/jf-openhuninn-2.1.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: dark;
+      --bg: #171614;
+      --ink: #f1ebdf;
+      --gold: #ffe082;
+      --muted: #d5c5ad;
+      --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 20px/1.8 Huninn, "Microsoft JhengHei", sans-serif;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      font: 700 45px/1.35 var(--serif);
+      text-wrap: balance;
+    }
+
+    p { margin: 0 0 1em; text-wrap: pretty; }
+    p:last-child { margin-bottom: 0; }
+    a { color: var(--gold); }
+    mark { color: var(--gold); background: transparent; }
+    figure { margin: 0; min-width: 0; min-height: 0; }
+    .keep { white-space: nowrap; }
+
+    .screen {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      min-height: 100svh;
+      padding: 6vw;
+      text-align: center;
+    }
+
+    .chapter { background: radial-gradient(ellipse, #302820, transparent 73%); }
+    .chapter h2 { max-width: 23em; }
+    .hero { height: 150svh; }
+    .hero .screen, .bridge .screen { position: sticky; top: 0; }
+    .hero h1 { font-size: clamp(34px, 8.4vw, 80px); margin-bottom: .3em; }
+
+    .hero .subtitle {
+      max-width: 35em;
+      color: #e6cfa8;
+      font: 600 24px/1.45 var(--serif);
+      text-wrap: balance;
+    }
+
+    #home-title:focus { outline: none; }
+
+    .hint {
+      position: absolute;
+      inset: auto 0 5vh;
+      color: #e6cfa8;
+      font: 15px var(--serif);
+    }
+
+    .backdrop, .papers {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+    }
+
+    .backdrop img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .backdrop::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(var(--bg), #17161465 28%, #17161488 72%, var(--bg));
+    }
+
+    .archive img { filter: grayscale(.3) sepia(.48) brightness(.65); }
+
+    .intro { min-height: 178svh; }
+
+    .intro-inner {
+      position: sticky;
+      top: 0;
+      display: grid;
+      grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+      align-items: center;
+      min-height: 100svh;
+      padding: 3svh 6vw 3svh 0;
+    }
+
+    .intro-copy { padding: 5vw; }
+    .intro .plate { height: 77svh; }
+
+    .motion .intro-copy p {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .55s, transform .55s;
+    }
+
+    .motion .intro-copy p.seen { opacity: 1; transform: none; }
+
+    .plate { position: relative; min-height: 0; overflow: hidden; }
+
+    .plate img {
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform-origin: top left;
+    }
+
+    .missing img { visibility: hidden; }
+
+    .missing::before {
+      content: attr(data-missing);
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      font-size: 15px;
+    }
+
+    figcaption {
+      padding: .55rem .3rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .story { position: relative; }
+    .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+
+    .full figure {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    .full .plate { mask-image: linear-gradient(#000 0 94%, transparent); }
+    .shade, .marks { position: absolute; inset: 0; pointer-events: none; }
+    .shade { opacity: 0; }
+
+    .box {
+      position: absolute;
+      border: 2px solid #efbc69;
+      box-shadow: 0 0 12px #e6a95778;
+    }
+
+    .steps {
+      position: relative;
+      z-index: 1;
+      margin-top: -100svh;
+      pointer-events: none;
+    }
+
+    .step {
+      position: relative;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 4vw;
+    }
+
+    .step.left { justify-items: start; }
+    .step.right { justify-items: end; }
+
+    .card {
+      width: fit-content;
+      max-width: min(33rem, 40vw);
+      padding: clamp(16px, 2.2vw, 32px);
+      background: #100f0eed;
+      box-shadow: 0 8px 35px #120e0a55;
+    }
+
+    .card strong { display: block; margin-bottom: .35em; }
+    .motion .card { opacity: 0; transition: opacity .28s; }
+    .motion .active .card { opacity: 1; pointer-events: auto; }
+    .scan-step { min-height: 146svh; }
+
+    .motion .scan-step .card {
+      position: absolute;
+      left: 5vw;
+      top: var(--follow, 30svh);
+    }
+
+    .papers { mask-image: linear-gradient(transparent, #000 25% 72%, transparent); }
+
+    .papers img {
+      position: absolute;
+      top: -62%;
+      width: clamp(105px, 21vw, 300px);
+      opacity: .39;
+      filter: sepia(.45);
+    }
+
+    .bridge {
+      min-height: 170svh;
+      background: linear-gradient(var(--bg), #100f0d 19% 79%, var(--bg));
+    }
+
+    .bridge p { max-width: 38em; }
+    .motion .bridge p { opacity: 0; transition: opacity .5s; }
+    .motion .bridge p.seen { opacity: 1; }
+
+    .pair { display: grid; gap: clamp(10px, 3vw, 42px); }
+
+    .comparison .stage {
+      --caption-space: clamp(40px, 7svh, 66px);
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      padding: 12svh 4vw 2.5svh;
+    }
+
+    .comparison h3 {
+      position: absolute;
+      z-index: 1;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .comparison .pair {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .comparison figure {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) var(--caption-space);
+      justify-items: center;
+    }
+
+    .comparison .plate {
+      align-self: end;
+      height: var(--plate-height, 60svh);
+    }
+
+    .comparison figcaption {
+      display: grid;
+      align-content: end;
+      width: 100%;
+    }
+
+    .comparison .step { align-items: end; padding-bottom: max(9.5svh, 52px); }
+    .comparison .card { background: #fff8eceb; color: #221b14; }
+    .comparison .card mark { color: #75420e; font-weight: 700; }
+
+    .imprints { max-width: 1100px; margin: auto; padding: 4svh 6vw 2svh; }
+
+    .imprints .pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 860px;
+      margin: auto;
+    }
+
+    .imprints .plate { aspect-ratio: 4 / 3; }
+
+    .delivery { padding-bottom: clamp(160px, 32svh, 300px); }
+
+    .delivery-scene {
+      position: sticky;
+      top: 0;
+      isolation: isolate;
+      overflow: clip;
+      display: grid;
+      align-content: center;
+      min-height: 100svh;
+      padding: 6svh 6vw;
+    }
+
+    .delivery-copy { width: min(100%, 54rem); margin: auto; }
+
+    .delivery-rider {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: 0;
+      width: clamp(180px, 29vw, 400px);
+      aspect-ratio: 460 / 290;
+      transform: translate(-110%, -50%);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .delivery-rider > * {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .delivery-rider.on-route { visibility: visible; }
+
+    [data-scene="ending"] .stage {
+      mask-image: linear-gradient(to bottom, transparent, #000 22% 81%, transparent);
+    }
+
+    [data-scene="ending"] .plate { mask-image: none; }
+    .ending-chapter .chapter { background: radial-gradient(ellipse at center, #302820, transparent 68%); }
+
+    .top-button {
+      position: fixed;
+      z-index: 10;
+      right: max(20px, env(safe-area-inset-right));
+      bottom: max(20px, env(safe-area-inset-bottom));
+      width: 62px;
+      height: 62px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgb(255 224 130 / 76%);
+      color: #251c0e;
+      box-shadow: 0 5px 18px #0005;
+      font: 700 15px/1 system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .top-button:hover { background: rgb(255 237 170 / 92%); }
+    .top-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+    footer .screen { min-height: 100vh; }
+    footer h2 { margin-bottom: .6em; }
+    footer p { max-width: 38em; }
+
+    @media (max-width: 720px) {
+      h2, h3 { font-size: clamp(29px, 7vw, 45px); }
+      .hero h1 { max-width: 100%; }
+      .hero .subtitle { font-size: clamp(18px, 4.6vw, 24px); }
+      .intro { min-height: 0; }
+      .intro-inner { position: relative; grid-template-columns: 1fr; padding: 0 6vw; }
+      .intro-inner > * { min-width: 0; }
+      .intro-copy { padding: 7svh 0 2svh; }
+      .intro .plate { height: min(55svh, 76vw); }
+      .full figure { bottom: var(--mobile-reading-space, 32svh); }
+      .step, .comparison .step { align-items: end; padding: 16px 16px 4svh; }
+      .step.left, .step.right { justify-items: center; }
+      .card { max-width: 100%; font-size: 16px; }
+
+      .comparison .stage {
+        --caption-space: 3.6rem;
+        padding: 14svh 4vw var(--mobile-reading-space, 32svh);
+      }
+
+      .comparison h3 { white-space: normal; }
+      figcaption { font-size: 12px; }
+      .comparison figcaption { font-size: 11px; line-height: 1.25; }
+
+      .motion .step .card,
+      .motion .scan-step .card {
+        position: absolute;
+        inset: var(--mobile-card-top, 60svh) 4vw auto;
+        width: auto;
+        max-width: none;
+        padding: 12px 14px;
+        line-height: 1.55;
+      }
+
+      .delivery-scene { padding-block: 5svh; }
+      .delivery-copy { font-size: 18px; line-height: 1.7; }
+      .top-button { width: 54px; height: 54px; }
+    }
+
+    @media (max-width: 720px) and (max-height: 520px) {
+      .motion .step .card { font-size: 14px; line-height: 1.45; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+      .papers { display: none; }
+      .delivery { padding-bottom: 0; }
+      .delivery-scene { position: relative; }
+      .delivery-rider {
+        position: relative;
+        inset: auto;
+        margin: 1.5rem auto 0;
+        transform: none;
+        visibility: visible;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main>
+  <header class="hero">
+    <div class="screen">
+      <div class="backdrop"><img data-photo="1" alt=""></div>
+      <h1 id="home-title" tabindex="-1">投票前，你看得到什麼？</h1>
+      <p class="subtitle">從2026年臺北市長選舉公報，回看32年前的投票資訊</p>
+      <span class="hint" aria-hidden="true">往下滑動 ↓</span>
+    </div>
+  </header>
+
+  <section class="intro" aria-label="報導開場">
+    <div class="intro-inner">
+      <div class="intro-copy">
+        <p>翻開2026年臺北市長的選舉公報，<mark>筆者的目光停在一排小方框上</mark>。它們印在候選人沈伯洋的政見前，每一項政見旁都留了一格空白。如果他當選，選民便可以在日後逐項對照，看看哪些承諾已然兌現。</p>
+        <p>而這排方框也讓筆者重新端詳起手上的公報。平常翻到候選人的照片和姓名後，我們還會往下閱讀哪些內容呢？若把時間往回拉32年前，當時的選民又能從公報上看見什麼？<mark>那現在，就讓我們一起回到過去吧！</mark></p>
+      </div>
+      <div data-figure="2"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="chapter-1">
+    <div class="screen chapter">
+      <div class="backdrop archive"><img data-photo="3" alt=""></div>
+      <h2 id="chapter-1" data-type>就讓我們把選舉公報攤開，一起回到1994年吧</h2>
+    </div>
+
+    <div class="story" data-scene="old">
+      <div class="stage full" data-figure="4"></div>
+      <div class="steps">
+        <div class="step">
+          <p class="card"><mark>西元1994年12月3日，是臺北市成為直轄市後的首屆市長直選。</mark>攤開當年士林、北投區的選舉公報，右側並排著四位市長候選人的照片。按號次往左看，依序是紀榮治、趙少康、陳水扁和黃大洲。再往左，則是此選區的<span class="keep">市議員候選人。</span></p>
+        </div>
+        <div class="step left scan-step">
+          <p class="card">然而沿著市長候選人的照片往下閱讀，則可以看到<mark>年齡、性別、出生地、黨籍和職業，甚至連住址也有一欄</mark>。再往下，是兩塊篇幅更長的直排文字。上半部寫著「學經歷」，下半部則可以看到<span class="keep">「政見」。</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="chapter-2">
+    <div class="screen chapter">
+      <div class="papers" aria-hidden="true">
+        <img data-photo="4" alt="" style="left:6%">
+        <img data-photo="6" alt="" style="left:36%">
+        <img data-photo="7" alt="" style="left:71%">
+        <img data-photo="5" alt="" style="left:15%">
+        <img data-photo="8" alt="" style="left:57%">
+      </div>
+      <h2 id="chapter-2" data-type>翻回2026年的現在，選舉公報從何讀起？</h2>
+    </div>
+
+    <div class="story" data-scene="modern">
+      <div class="stage full" data-figure="5"></div>
+      <div class="steps">
+        <div class="step">
+          <p class="card">32年後的今天，臺北市第九屆市長的選舉公報，則排了六位<span class="keep">市長候選人。</span></p>
+        </div>
+        <div class="step right">
+          <p class="card"><strong>號次</strong>每人各占一個方格。以沈伯洋為例，可以看到它的號次為「<mark>3</mark>」。</p>
+        </div>
+        <div class="step right">
+          <p class="card"><strong>照片和基本資料</strong>沿著方格左側往下，就會看到<mark>姓名、照片和基本資料</mark>。</p>
+        </div>
+        <div class="step right">
+          <p class="card"><strong>學歷與經歷</strong>把視線移到右上，<mark>學歷與經歷</mark>則分開排列。</p>
+        </div>
+        <div class="step right">
+          <p class="card"><strong>政見</strong>右下則是放著政見。原本順著長欄往下找的資訊，現在可以在同一個方格內分區閱讀。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bridge">
+      <div class="screen">
+        <p>兩份不同年代的公報都有照片、姓名、學經歷和政見。</p>
+        <p>把同一類的資訊放在一起看，<mark>會發現有些欄位換了位置，有些資料則是<span class="keep">換了寫法。</span></mark></p>
+        <p>還有一些內容只出現在其中一張<span class="keep">公報裡。</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="chapter-3">
+    <div class="screen chapter">
+      <h2 id="chapter-3" data-type>把兩份選舉公報排在一起，究竟是哪裡改變了？</h2>
+    </div>
+
+    <section class="story comparison" data-scene="layout">
+      <div class="stage">
+        <h3>選舉公報的排版方式</h3>
+        <div class="pair" data-pair></div>
+      </div>
+      <div class="steps">
+        <div class="step"></div>
+        <div class="step left">
+          <p class="card">在1994年的公報上，每位候選人<mark>各占一條由上往下的窄欄</mark>。若想比較候選人的職業，只要找到「職業」那一列，橫著看過去即可。</p>
+        </div>
+        <div class="step right">
+          <p class="card">到了2026年，六位候選人則是分成<mark>兩欄、三排</mark>。要看某人的資料，可以在同個方格裡看完；但若要比較兩人的經歷，則得在不同方格之間來回查閱。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="story comparison" data-scene="background">
+      <div class="stage">
+        <h3>候選人背景</h3>
+        <div class="pair" data-pair></div>
+      </div>
+      <div class="steps">
+        <div class="step"></div>
+        <div class="step left">
+          <p class="card">1994年的選舉公報將<mark>職業單獨列出</mark>，下方還有<mark>學經歷</mark>一欄。而順著候選人的照片往下閱讀，可以看到他當時填報的職業，接著看他的求學和工作經歷。</p>
+        </div>
+        <div class="step right">
+          <p class="card">到了2026年，<mark>「學歷」和「經歷」被分成兩欄</mark>。想知道候選人在哪裡讀書，或是曾經擔任什麼職務，視線可以直接移到對應的位置。</p>
+        </div>
+        <div class="step">
+          <p class="card">在基本資料上也可以看到換了寫法。1994年的選舉公報列出了<mark>年齡和住址</mark>，而2026年<mark>僅有列出出生年月日，沒有住址欄</mark>。兩份公報擺在一起，就能看得出來不同年代選民能從選舉公報上知道哪些資料。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="story comparison" data-scene="policy">
+      <div class="stage">
+        <h3>政見</h3>
+        <div class="pair" data-pair></div>
+      </div>
+      <div class="steps">
+        <div class="step"></div>
+        <div class="step left">
+          <p class="card">接著我們把視線移到公報的下半部。1994年，四位市長候選人的政見都<mark>沿著窄欄直排</mark>。要讀完一位候選人的政見，得順著他的欄位往下看。若想知道其他人怎麼說，稍微把目光移到隔壁便可瞥見。</p>
+        </div>
+        <div class="step right">
+          <p class="card"><strong>文字條列</strong>在2026年，同一頁上的政見則有好多種寫法，有的人<mark>逐條列出主張</mark>，有的人則<mark>用標題將政見分組</mark>。</p>
+        </div>
+        <div class="step right">
+          <p class="card"><strong>空白方框</strong>回到沈伯洋的政見欄，開頭的小方框將一條條政見排成清單，也留下了日後能逐項對照的空間。</p>
+        </div>
+        <div class="step right">
+          <p class="card"><strong>QR Code</strong>同樣地，放上QR Code能讓讀者掃描後繼續閱讀。</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section aria-labelledby="chapter-4">
+    <div class="screen chapter">
+      <h2 id="chapter-4" data-type>選舉公報究竟是誰印的？又怎麼送到我們手裡？</h2>
+    </div>
+
+    <div class="imprints">
+      <div class="pair" data-pair data-imprints></div>
+    </div>
+
+    <div class="delivery">
+      <div class="delivery-scene">
+        <article class="delivery-copy">
+          <p>看完候選人的資料，我們再來看看<mark>公報的落款</mark>。1994年和2026年的這兩份公報都由<mark>臺北市選舉委員會編印</mark>。把時間再往前拉，國立臺灣歷史博物館收藏的一份1954年臺南縣長選舉公報，<mark>落款則是為該次選舉設立的「選舉事務所」</mark>。<mark>1980年《動員戡亂時期公職人員選舉罷免法》公布後，中央與地方建立了常設的選舉委員會。</mark></p>
+          <p>今天，市長選舉公報由地方選舉委員會編印。依《公職人員選舉罷免法》第47條，公報須在投票日兩天前送達選區內各戶，也要在選舉委員會網站公開。選民拿到的那張紙，也能在手機上打開。</p>
+          <p><a href="https://web.law.ntpc.gov.tw/Scripts/FLAWDOC01.aspx?fcode=B0040017&amp;flno=47">查閱《公職人員選舉罷免法》第47條</a></p>
+        </article>
+
+        <div class="delivery-rider" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 290">
+            <ellipse cx="230" cy="273" rx="200" ry="8" fill="#0c0a08" opacity=".42"/>
+            <g fill="#242422" stroke="#100f0f" stroke-width="5">
+              <circle cx="98" cy="229" r="39"/>
+              <circle cx="363" cy="229" r="39"/>
+            </g>
+            <g fill="#cdbb9a" stroke="#34342b" stroke-width="5">
+              <circle cx="98" cy="229" r="23"/>
+              <circle cx="363" cy="229" r="23"/>
+            </g>
+            <path d="M58 223Q58 164 115 164h81l46 54h55l16-74q4-23 30-18l24 11 11 33-28 12-31 51H128l-19-11z" fill="#346849" stroke="#192e23" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M126 232h187l39-61M80 203q20-28 53-12" fill="none" stroke="#dfc79c" stroke-width="6" stroke-linecap="round"/>
+            <path d="m347 165 16 64" stroke="#a99573" stroke-width="9" stroke-linecap="round"/>
+            <path d="M333 192q34-26 67 13" fill="none" stroke="#477953" stroke-width="16" stroke-linecap="round"/>
+            <path d="m137 163 70-3q20 0 22 17h-98z" fill="#392d26"/>
+            <path d="m343 130 12-32m-12 33-25-16" stroke="#302e26" stroke-width="6" stroke-linecap="round"/>
+            <ellipse cx="358" cy="90" rx="10" ry="13" fill="#c9c4a8" stroke="#34342b" stroke-width="4"/>
+            <path d="M365 139q22 0 22 13t-17 12z" fill="#fed785"/>
+            <g transform="rotate(-8 103 139)">
+              <rect x="41" y="20" width="119" height="158" rx="3" fill="#b9a17b"/>
+              <rect x="34" y="14" width="119" height="158" rx="3" fill="#f3e4c7" stroke="#d7c39f" stroke-width="3"/>
+              <rect x="44" y="25" width="99" height="26" fill="#a43830"/>
+              <text x="93" y="43" fill="#fff0d2" text-anchor="middle" font-size="16" font-weight="bold" font-family="serif">選舉公報</text>
+              <path d="M44 60h99v85H44zm30 0v85m-30-57h99m-99 28h99" fill="none" stroke="#6f8890" stroke-width="2"/>
+              <g fill="#6f8890">
+                <circle cx="59" cy="71" r="5"/>
+                <circle cx="59" cy="98" r="5"/>
+                <circle cx="59" cy="126" r="5"/>
+              </g>
+              <path d="M82 73h49m-49 8h42m-42 19h49m-49 8h39m-39 19h49m-49 8h38" stroke="#6f8890" stroke-width="2"/>
+              <path d="M33 135h123l-11 36H44zM59 137l5 32m22-32v32m26-32-4 32m30-32-7 32" fill="none" stroke="#42674c" stroke-width="7"/>
+            </g>
+            <path d="M229 80c-25 3-40 25-48 67l40 16 40-47z" fill="#30664a" stroke="#1b392d" stroke-width="5"/>
+            <path d="m217 98 37 31 64-10" fill="none" stroke="#234334" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="m217 98 37 31 56-9" fill="none" stroke="#477b57" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="319" cy="119" r="9" fill="#eab78b"/>
+            <path d="M196 154q39-7 70 17l-10 43h-20l3-30-49-11z" fill="#355649" stroke="#223c31" stroke-width="6"/>
+            <path d="M233 210h22l19 12q4 5-2 7h-42z" fill="#2c2924"/>
+            <path d="M221 54q-3-20 24-21 23 1 25 25l9 11-10 6q-3 19-18 21-22 0-30-25z" fill="#eab78b" stroke="#946349" stroke-width="3"/>
+            <path d="M216 64q-14-34 12-47 32-15 52 18l-17 7q-18 4-26 24z" fill="#416e4c" stroke="#203c2e" stroke-width="5"/>
+            <path d="M237 65l12 23" stroke="#342e27" stroke-width="4"/>
+            <circle cx="264" cy="59" r="2.5" fill="#38291e"/>
+            <path d="M262 78q4 3 8 0" fill="none" stroke="#784e37" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ending-chapter" aria-labelledby="chapter-5">
+    <div class="screen chapter">
+      <h2 id="chapter-5" data-type>讓我們再一起看一次那排小方框</h2>
+    </div>
+    <div class="story" data-scene="ending">
+      <div class="stage full" data-figure="2"></div>
+      <div class="steps">
+        <div class="step right">
+          <p class="card">翻回開頭，那排方框還是空著。投票前，我們可以順著選舉公報瀏覽候選人們一項一項的政見，看看候選人們答應了什麼。</p>
+        </div>
+        <div class="step right">
+          <p class="card">投票後，也可以把公報留下來。等到下一次打開時，再問問市長，當初紙上寫下的承諾，有哪些是已經實現的呢？</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="screen">
+    <h2>AI 使用聲明</h2>
+    <p>本專題使用 ChatGPT 協助整理報導架構、潤飾部分文字，以及設計。</p>
+    <p>報導以 1994 年和 2026 年兩份臺北市選舉公報為主要素材，公報來源標示於圖說。</p>
+  </div>
+</footer>
+
+<button class="top-button" type="button" aria-label="回到首頁頂端">TOP</button>
+
+<script>
+  const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+  const mix = (a, b, t) => a + (b - a) * t;
+
+  const captions = {
+    2: '2026 年臺北市長選舉公報｜沈伯洋政見特寫',
+    4: '1994 年臺北市選舉公報｜北投、士林區',
+    5: '2026 年臺北市長選舉公報｜首頁'
+  };
+
+  // 聚光燈為 [中心 X, 中心 Y, 半徑]，數值以原圖百分比計算。
+  const focus = {
+    oldScan: [[74.2,12.5,5],[74.2,29,11],[74.2,47,11],[74.2,84,13]],
+    modernScan: [[10.4,45.8,4.5],[10.4,55.1,12],[33.1,47.2,19],[33.1,60.3,19]],
+    oldJob: [70.6,31.6,17.7,2.7],
+    oldCareer: [70.6,47.3,17.7,17.8],
+    modernCareer: [33.1,47.2,33.1,8.1],
+    oldAge: [77.8,20.8,3.2,2.4],
+    oldAddress: [77.8,35.8,3.2,3.6],
+    modernBirth: [10.2,58.4,10.6,1.25],
+    oldPolicy: [[74.2,61.5,10],[74.2,74.5,10],[74.2,88.5,10]],
+    list: [31.5,29.3,14],
+    checklist: [22,59.3,8],
+    qr: [47,63.1,3.5],
+    oldImprint: [92.8,82.9],
+    modernImprint: [89.9,9.4],
+    lastBox: [29.6,52.8,1.2]
+  };
+
+  const clear = {};
+  const dim = { dim: true };
+  const zoom = (spot, factor) => ({ spot, factor });
+
+  const comparisons = {
+    layout: [
+      [clear, clear],
+      [{ spot: [69.3,31.5,13] }, dim],
+      [dim, { spot: [27,56,29] }]
+    ],
+    background: [
+      [clear, clear],
+      [{ spot: [70.6,42.8,17], boxes: [focus.oldJob, focus.oldCareer] }, dim],
+      [dim, { spot: [33.1,47.2,23], boxes: [focus.modernCareer] }],
+      [{ boxes: [focus.oldAge, focus.oldAddress] }, { boxes: [focus.modernBirth] }]
+    ],
+    policy: [
+      [clear, clear],
+      [null, dim],
+      [dim, zoom(focus.list, 2.25)],
+      [dim, zoom(focus.checklist, 3.1)],
+      [dim, zoom(focus.qr, 4.2)]
+    ]
+  };
+
+  function makeFigure(photo, imprint = false) {
+    const figure = document.createElement('figure');
+    const caption = imprint
+      ? (photo === 4 ? '1994 年公報落款' : '2026 年公報落款')
+      : captions[photo];
+
+    figure.innerHTML = `
+      <div class="plate">
+        <img data-photo="${photo}" alt="${caption}">
+        <div class="shade" aria-hidden="true"></div>
+        <div class="marks" aria-hidden="true"></div>
+      </div>
+      <figcaption>${caption}｜臺北市選舉委員會編印</figcaption>`;
+    return figure;
+  }
+
+  all('[data-figure]').forEach(el => el.append(makeFigure(Number(el.dataset.figure))));
+  all('[data-pair]').forEach(el => {
+    const imprint = el.hasAttribute('data-imprints');
+    el.append(makeFigure(4, imprint), makeFigure(5, imprint));
+  });
+
+  const hero = document.querySelector('.hero');
+  const homeTitle = document.querySelector('#home-title');
+  const topButton = document.querySelector('.top-button');
+  const intro = document.querySelector('.intro');
+  const introCopy = all('.intro-copy p');
+  const bridge = document.querySelector('.bridge');
+  const bridgeCopy = all('p', bridge);
+  const paperStage = document.querySelector('.papers');
+  const papers = all('img', paperStage);
+  const imprints = all('[data-imprints] .plate');
+  const delivery = document.querySelector('.delivery');
+  const deliveryScene = document.querySelector('.delivery-scene');
+  const deliveryCopy = document.querySelector('.delivery-copy');
+  const rider = document.querySelector('.delivery-rider');
+
+  const stories = all('[data-scene]').map(el => ({
+    el,
+    key: el.dataset.scene,
+    stage: el.querySelector('.stage'),
+    title: el.querySelector('h3'),
+    pair: el.querySelector('.pair'),
+    steps: all('.step', el),
+    plates: all('.plate', el)
+  }));
+
+  let queued = false;
+  let previousScroll = Math.max(0, window.scrollY);
+  let riderPlayed = false;
+  let riderAnimation;
+
+  for (const img of all('img[data-photo]')) {
+    const name = `photo-${img.dataset.photo}`;
+    const files = ['jpg', 'png', 'jpeg', 'webp'].map(ext => `${name}.${ext}`);
+    if (img.dataset.photo === '2') files.push('photo-2(1).jpg');
+    let index = 0;
+
+    img.addEventListener('load', schedule);
+    img.addEventListener('error', () => {
+      if (++index < files.length) {
+        img.src = files[index];
+      } else if (img.closest('.papers')) {
+        img.hidden = true;
+      } else {
+        img.parentElement.classList.add('missing');
+        img.parentElement.dataset.missing = `請放入 ${files[0]}`;
+      }
+    });
+    img.src = files[0];
+  }
+
+  const postalImage = new Image();
+  postalImage.alt = '';
+  postalImage.addEventListener('load', () => rider.replaceChildren(postalImage), { once: true });
+  postalImage.addEventListener('error', () => {
+    postalImage.src = '綠色郵差騎車送選舉公告.png';
+  }, { once: true });
+  postalImage.src = 'postal-rider.png';
+
+  const typeObserver = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      typeObserver.unobserve(target);
+      if (reduced.matches) continue;
+
+      const title = target.textContent;
+      const letters = Array.from(title);
+      const output = document.createElement('span');
+      output.setAttribute('aria-hidden', 'true');
+      target.setAttribute('aria-label', title);
+      target.replaceChildren(output);
+
+      let count = 0;
+      function typeNext() {
+        if (reduced.matches) {
+          output.textContent = title;
+          return;
+        }
+        output.textContent = letters.slice(0, ++count).join('');
+        if (count < letters.length) setTimeout(typeNext, 125);
+      }
+      typeNext();
+    }
+  }, { threshold: .4 });
+
+  all('[data-type]').forEach(title => typeObserver.observe(title));
+
+  function scan(path, progress) {
+    const distance = clamp(progress) * (path.length - 1);
+    const index = Math.min(Math.floor(distance), path.length - 2);
+    return path[index].map((value, axis) =>
+      mix(value, path[index + 1][axis], distance - index)
+    );
+  }
+
+  function draw(plate, { spot, boxes = [], factor = 1, dim = false, crop, anchor = .5 } = {}) {
+    const img = plate.querySelector('img');
+    const shade = plate.querySelector('.shade');
+    const marks = plate.querySelector('.marks');
+    const width = plate.clientWidth;
+    const height = plate.clientHeight;
+    if (!img.naturalWidth || !width || !height) return;
+
+    // 第三章只顯示舊公報右側，座標仍使用完整原圖。
+    const oldComparison = img.dataset.photo === '4' && plate.closest('.comparison');
+    const start = oldComparison ? .612 : 0;
+    const span = oldComparison ? .382 : 1;
+    const fit = Math.min(width / (img.naturalWidth * span), height / img.naturalHeight);
+    const imageWidth = img.naturalWidth * fit;
+    const imageHeight = img.naturalHeight * fit;
+    const point = crop || spot;
+
+    let dx = (width - imageWidth * span) / 2 - start * imageWidth;
+    let dy = (height - imageHeight) / 2;
+    if (crop) factor = Math.max(factor, width / imageWidth, height / imageHeight);
+
+    if (point && factor !== 1) {
+      dx = width * anchor - imageWidth * point[0] * factor / 100;
+      dy = height / 2 - imageHeight * point[1] * factor / 100;
+    }
+
+    if (crop) {
+      dx = clamp(dx, Math.min(0, width - imageWidth * factor), 0);
+      dy = clamp(dy, Math.min(0, height - imageHeight * factor), 0);
+    }
+
+    const x = percent => imageWidth * percent * factor / 100 + dx;
+    const y = percent => imageHeight * percent * factor / 100 + dy;
+
+    img.style.width = `${imageWidth}px`;
+    img.style.height = `${imageHeight}px`;
+    img.style.clipPath = oldComparison ? 'inset(0 .6% 0 61.2%)' : '';
+    img.style.transform = `translate(${dx}px, ${dy}px) scale(${factor})`;
+    shade.style.opacity = spot || dim ? '1' : '0';
+
+    if (spot) {
+      const radius = Math.min(imageWidth, imageHeight) * spot[2] * factor / 100;
+      shade.style.background = `radial-gradient(
+        circle at ${x(spot[0])}px ${y(spot[1])}px,
+        transparent ${radius * .76}px, #0e0c0be7 ${radius * 1.2}px
+      )`;
+    } else {
+      shade.style.background = '#0e0c0ba5';
+    }
+
+    while (marks.children.length < boxes.length) {
+      const box = document.createElement('span');
+      box.className = 'box';
+      marks.append(box);
+    }
+
+    [...marks.children].forEach((element, index) => {
+      const box = boxes[index];
+      element.hidden = !box;
+      if (!box) return;
+      const [cx, cy, boxWidth, boxHeight] = box;
+      Object.assign(element.style, {
+        left: `${x(cx - boxWidth / 2)}px`,
+        top: `${y(cy - boxHeight / 2)}px`,
+        width: `${imageWidth * boxWidth * factor / 100}px`,
+        height: `${imageHeight * boxHeight * factor / 100}px`
+      });
+    });
+  }
+
+  function sizeComparison(stage, pair, plates) {
+    const [oldPlate, newPlate] = plates;
+    const oldImg = oldPlate.querySelector('img');
+    const newImg = newPlate.querySelector('img');
+    const leftRatio = oldImg.naturalWidth ? oldImg.naturalWidth * .382 / oldImg.naturalHeight : .536;
+    const rightRatio = newImg.naturalWidth ? newImg.naturalWidth / newImg.naturalHeight : .711;
+    const gap = parseFloat(getComputedStyle(pair).columnGap) || 0;
+    const columnWidth = (pair.clientWidth - gap) / 2;
+    const availableHeight = pair.clientHeight - oldPlate.nextElementSibling.clientHeight;
+    const imageHeight = Math.max(0, Math.min(availableHeight, columnWidth / Math.max(leftRatio, rightRatio)));
+
+    oldPlate.style.width = `${imageHeight * leftRatio}px`;
+    newPlate.style.width = `${imageHeight * rightRatio}px`;
+    stage.style.setProperty('--plate-height', `${imageHeight}px`);
+  }
+
+  function updateStory(story, height) {
+    const { el, key, stage, title, pair, steps, plates } = story;
+    const bounds = el.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= height) return;
+
+    const middle = height / 2;
+    const next = steps.findIndex(step => step.getBoundingClientRect().bottom > middle);
+    const index = next < 0 ? steps.length - 1 : next;
+    const step = steps[index];
+    const stepBounds = step.getBoundingClientRect();
+    const progress = clamp((middle - stepBounds.top) / step.offsetHeight);
+    const scanProgress = reduced.matches ? .5 : progress;
+    const mobile = innerWidth <= 720;
+
+    steps.forEach((item, i) => item.classList.toggle('active', i === index));
+
+    if (mobile) {
+      const activeCard = step.querySelector('.card');
+      const cardHeight = activeCard?.offsetHeight ?? 0;
+      const readingSpace = Math.max(height * .26, cardHeight + 24);
+      stage.style.setProperty('--mobile-reading-space', Math.min(height * .7, readingSpace) + 'px');
+
+      if (activeCard) {
+        const stageBottom = stage.getBoundingClientRect().bottom;
+        step.style.setProperty(
+          '--mobile-card-top',
+          (stageBottom - cardHeight - 12 - stepBounds.top) + 'px'
+        );
+      }
+    }
+
+    if (pair) {
+      const reveal = reduced.matches ? Number(index > 0) : clamp((index + progress - .55) / .6);
+      title.style.left = `${mix(50, 4, reveal)}%`;
+      title.style.top = `${mix(50, 6, reveal)}%`;
+      title.style.transform = `translate(${-50 * (1 - reveal)}%, -50%)`;
+      title.style.fontSize = `${mobile ? mix(34, 28, reveal) : mix(60, 45, reveal)}px`;
+      pair.style.opacity = reveal;
+
+      sizeComparison(stage, pair, plates);
+      const [left, right] = comparisons[key][index];
+      draw(plates[0], left ?? zoom(scan(focus.oldPolicy, scanProgress), 1.65));
+      draw(plates[1], right);
+      return;
+    }
+
+    if (key === 'old') {
+      if (index === 0) {
+        draw(plates[0], clear);
+        return;
+      }
+
+      const card = step.querySelector('.card');
+      const ceiling = Math.max(16, height - card.offsetHeight - 24);
+      const desired = height * (mobile ? mix(.57, .72, scanProgress) : mix(.23, .56, scanProgress));
+      const offset = clamp(
+        Math.min(ceiling, desired) - stepBounds.top,
+        0,
+        Math.max(0, step.offsetHeight - card.offsetHeight - 12)
+      );
+      step.style.setProperty('--follow', `${offset}px`);
+      const lightProgress = reduced.matches ? .5 : clamp((progress - .05) / .71);
+      draw(plates[0], { spot: scan(focus.oldScan, lightProgress) });
+    } else if (key === 'modern') {
+      draw(plates[0], index === 0 ? clear : { spot: focus.modernScan[index - 1] });
+    } else {
+      const distance = reduced.matches ? 1 : clamp((index + progress) * 2);
+      draw(plates[0], {
+        spot: focus.lastBox,
+        factor: mix(1.01, 5.5, distance),
+        anchor: mobile ? .5 : .32
+      });
+      plates[0].style.opacity = mix(.5, 1, distance);
+    }
+  }
+
+  topButton.hidden = previousScroll > 1;
+
+  topButton.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    homeTitle.focus({ preventScroll: true });
+    previousScroll = 0;
+    topButton.hidden = false;
+    schedule();
+  });
+
+  function updateTop(position, delta) {
+    if (position <= 1) {
+      topButton.hidden = false;
+    } else if (delta !== 0) {
+      topButton.hidden = delta > 0;
+    }
+  }
+
+  function updateDelivery(delta, height) {
+    const bounds = delivery.getBoundingClientRect();
+    if (bounds.top > height * .65 || reduced.matches) {
+      riderAnimation?.cancel();
+      riderAnimation = undefined;
+      riderPlayed = false;
+      rider.classList.remove('on-route');
+      return;
+    }
+
+    const copyEnd = deliveryCopy.getBoundingClientRect().bottom;
+    const sceneVisible = deliveryScene.getBoundingClientRect().bottom > height * .25;
+    if (riderPlayed || delta <= 0 || bounds.top > -36 || copyEnd > height - 16 || !sceneVisible) return;
+
+    riderPlayed = true;
+    rider.classList.add('on-route');
+    riderAnimation = rider.animate([
+      { transform: 'translate(-110%, -50%)' },
+      { transform: `translate(${deliveryScene.clientWidth + 24}px, -50%)` }
+    ], { duration: 2250, easing: 'linear' });
+    riderAnimation.onfinish = () => rider.classList.remove('on-route');
+  }
+
+  function render() {
+    queued = false;
+    const height = stories[0].stage.clientHeight || innerHeight;
+    const position = Math.max(0, window.scrollY);
+    const delta = position - previousScroll;
+    previousScroll = position;
+    updateTop(position, delta);
+
+    const heroScroll = -hero.getBoundingClientRect().top;
+    hero.querySelector('.hint').hidden = heroScroll > 1;
+    hero.querySelector('.backdrop').style.opacity = reduced.matches
+      ? 1 : 1 - clamp(heroScroll / (height * .55));
+
+    const introTop = intro.getBoundingClientRect().top;
+    intro.querySelector('figure').style.opacity = reduced.matches
+      ? 1 : clamp((height - introTop) / (height * .62));
+    introCopy[0].classList.toggle('seen', reduced.matches || introTop < height * .54);
+    const secondTop = innerWidth <= 720 ? height * .18 : -height * .30;
+    introCopy[1].classList.toggle('seen', reduced.matches || introTop < secondTop);
+
+    if (!reduced.matches) {
+      const progress = clamp((height - paperStage.getBoundingClientRect().top) / (height * 1.9));
+      papers.forEach((img, index) => {
+        const y = height * 1.7 * clamp((progress - index * .085) / .55);
+        img.style.transform = `translateY(${y}px) rotate(${(index % 3 - 1) * 14}deg)`;
+      });
+    }
+
+    const reading = (height - bridge.getBoundingClientRect().top) / height;
+    bridgeCopy.forEach((line, index) => {
+      line.classList.toggle('seen', reduced.matches || reading > .48 + index * .3);
+    });
+
+    stories.forEach(story => updateStory(story, height));
+    draw(imprints[0], { crop: focus.oldImprint, factor: 4.2 });
+    draw(imprints[1], { crop: focus.modernImprint, factor: 4.2 });
+    updateDelivery(delta, height);
+  }
+
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(render);
+  }
+
+  document.documentElement.classList.add('motion');
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  reduced.addEventListener('change', schedule);
+  document.fonts.ready.then(schedule);
+  schedule();
+</script>
+</body>
+</html>
